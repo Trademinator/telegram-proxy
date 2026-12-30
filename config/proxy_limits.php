@@ -5,6 +5,7 @@ declare(strict_types=1);
 // [default, minimum, maximum]. Retention maxima are policy ceilings.
 // Transport adapters must consume these settings when introduced.
 return [
+    'registration_attempts_per_minute' => [60, 1, 60000],
     'socket_connections' => [128, 2, 512],
     'handshake_seconds' => [10, 1, 60],
     'heartbeat_seconds' => [30, 1, 3600],
@@ -24,4 +25,8 @@ return [
     'control_max_bytes' => [4096, 1024, 1048576],
     'file_metadata_max_bytes' => [16384, 1024, 1048576],
     'delivery_timeout_seconds' => [30, 1, 300],
+    'telegram_max_age_seconds' => [60, 1, 3600],
+    'telegram_clock_skew_seconds' => [5, 0, 60],
+    'delivery_reference_seconds' => [300, 1, 3600],
+    'delivery_reference_limit' => [256, 1, 4096],
 ];

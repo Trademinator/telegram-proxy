@@ -8,10 +8,12 @@ use App\Storage\MetadataRetention;
 use App\Storage\OperationalSettings;
 use App\Storage\StorageUnavailable;
 use App\Storage\TransientLeases;
+use App\Telegram\UpdateReceipts;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
+use Trademinator\TelegramProtocol\TelegramContext;
 
 final class PersistentStorageTest extends TestCase
 {
@@ -22,6 +24,25 @@ final class PersistentStorageTest extends TestCase
             || config('database.connections.mariadb.database') !== 'telegram_proxy_integration'
             || ! str_starts_with((string) config('database.connections.mariadb.unix_socket'), '/tmp/tp-integration.')) {
             $this->markTestSkipped('Run through tools/integration.sh against disposable services only.');
+        }
+    }
+
+    public function test_redis_update_receipts_are_scoped_and_expiring(): void
+    {
+        $redis = Redis::connection('proxy_state');
+        $receipts = new UpdateReceipts;
+        try {
+            foreach (['123', '124'] as $bot) {
+                $context = TelegramContext::fromArray(['bot_id' => $bot, 'update_id' => '11']);
+                $this->assertTrue($receipts->first($context));
+                $this->assertFalse($receipts->first($context));
+                $key = 'proxy:webhook:'.$bot.':11';
+                $this->assertSame('1', $redis->get($key));
+                $this->assertGreaterThan(0, $redis->ttl($key));
+                $this->assertLessThanOrEqual(86400, $redis->ttl($key));
+            }
+        } finally {
+            $redis->del('proxy:webhook:123:11', 'proxy:webhook:124:11');
         }
     }
 

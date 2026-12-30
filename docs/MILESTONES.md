@@ -20,7 +20,19 @@ StatelessSession licensing declaration. The user explicitly approved public sour
 
 ## T1 — Persistent storage and configuration
 
-Next agreed milestone: MariaDB durable metadata, Redis state and centralized
-operational settings within TP1–TP19 boundaries. No command-body retention.
-Later authentication, pairing, transport, sessions/files and administration work
-must follow its agreed scope; this foundation does not renumber or invent it.
+Implemented: MariaDB registration/pairing and scoped reference schemas,
+fixed metadata events, isolated Redis ownership leases, validated persistent
+settings and bounded scheduled retention cleanup. No command-body retention.
+
+Acceptance:
+- Case-sensitive instance IDs and scoped uniqueness; native IDs remain strings.
+- Settings persist, reject unknown/invalid values and enforce retention ceilings.
+- Atomic leases expire; stale owners cannot refresh or release a replacement.
+- Reference expiry, 30/90/7-day retention and bounded batches are tested.
+- Registrations and pairings survive routine retention cleanup.
+- Migrations roll back/reapply on real disposable MariaDB; Redis is isolated.
+- No new public routes, authentication claims or Client/Server changes.
+
+See STORAGE.md and VALIDATION.md. Later authentication, pairing, transport,
+sessions/files and administration follow their agreed milestones; this storage
+foundation does not renumber or implement those workflows.

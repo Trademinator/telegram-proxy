@@ -32,3 +32,9 @@ T0 exposes a stateless landing page and /up liveness only. Health is not readine
 proxy:check --connections verifies MariaDB and a random expiring Redis round trip,
 never contacts Telegram and never prints connection exception details. Admin auth,
 registration, pairing, webhooks, socket listeners and transport await later milestones.
+
+## T1 storage foundation
+
+See STORAGE.md for durable schemas, dedicated Redis ownership leases,
+allowlisted operational settings and scheduled retention. These internal services
+do not enable authentication or forwarding. Native sessions remain disabled.

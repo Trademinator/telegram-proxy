@@ -1,6 +1,6 @@
 # Trademinator Telegram Proxy
 
-Public-source, proprietary Laravel 13 / PHP 8.5 application. **T0 foundation**.
+Public-source, proprietary Laravel 13 / PHP 8.5 application. **T1 storage and configuration**.
 Shared P0–P5 contracts come from trademinator/telegram-protocol at commit 38ad869.
 No Telegram forwarding, pairing or admin login is enabled yet.
 
@@ -43,6 +43,8 @@ stops only those temporary processes. No root or production credentials are need
 
 Read docs/REQUIREMENTS.md (TP1–TP19), docs/ARCHITECTURE.md,
 docs/DEPENDENCIES.md, docs/VALIDATION.md and docs/MILESTONES.md.
-Next: **T1 — Persistent storage and configuration**.
+Completed: **T1 — Persistent storage and configuration**. See docs/STORAGE.md.
+Next: the authentication/control workflow milestones. Client and Server
+integration remains in the respective repositories.
 Client and Server development stays in their repositories. The user explicitly chose a public repository for transparency on 2026-12-30. StatelessSession's intended dual licensing remains an explicit release
 gate; its current upstream declaration is GPL-3.0-or-later.

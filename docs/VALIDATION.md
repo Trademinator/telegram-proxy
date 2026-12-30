@@ -1,3 +1,33 @@
+# T1 validation — 2026-12-30
+
+Implemented on Andres with PHP 8.5.13. No dependency or lockfile changes.
+
+| Check | Result |
+| --- | --- |
+| Composer strict validation / optimized PSR-4 / Pint | PASS |
+| Unit and feature tests | PASS, 15 tests / 77 assertions |
+| MariaDB/Redis integration tests | PASS, 4 tests / 27 assertions |
+| Disposable MariaDB migrations, rollback and reapply | PASS |
+| Case-sensitive IDs, duplicate registration/pairing rejection, cascades | PASS |
+| Native 64-bit decimal identifiers | PASS, strings preserved |
+| Persistent settings / cross-process read / invalid inputs | PASS |
+| Reference expiry and 30/90/7-day boundaries / bounded batches | PASS |
+| Registration and pairing retention | PASS, not removed by cleanup |
+| Redis NX ownership / expiry / stale-owner refresh and release | PASS |
+| Redis failure | PASS, sanitized explicit error without fallback |
+| Cached config and no leftover Redis lease keys | PASS |
+| npm production build | PASS |
+| New public endpoints | None |
+
+The integration script starts only disposable Unix-socket services, verifies
+settings in a separate PHP process and stops its own processes. It does not
+migrate or restart production services. The integration suite requires the
+script's explicit disposable-environment marker and database/socket checks.
+
+Native sessions, authentication, pairing workflows, file transfer, temporary
+upload cleanup and live Telegram delivery remain later milestones. No Client
+or Server source changed. GitHub CI status is reported separately.
+
 # T0 validation — 2026-12-30
 
 Implemented and checked on Andres under PHP 8.5.13.

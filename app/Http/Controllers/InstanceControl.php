@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Storage\InstanceCredentials;
 use App\Storage\OperationalSettings;
+use App\Storage\RegistrationBudget;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Throwable;
@@ -16,14 +17,15 @@ use Trademinator\TelegramProtocol\ControlOperation;
 
 final class InstanceControl
 {
-    public function __invoke(#[\SensitiveParameter] Request $request, OperationalSettings $settings, InstanceCredentials $credentials): Response
+    public function __invoke(#[\SensitiveParameter] Request $request, OperationalSettings $settings, InstanceCredentials $credentials, RegistrationBudget $budget): Response
     {
         $headers = ['Cache-Control' => 'no-store', 'Content-Type' => 'application/json'];
         if (! $request->isSecure() || $request->server->get('QUERY_STRING') || ! $request->isJson()) {
             return response('', 400, $headers);
         }
         try {
-            $limit = $settings->all()['control_max_bytes'];
+            $limits = $settings->all();
+            $limit = $limits['control_max_bytes'];
         } catch (Throwable) {
             return response('', 503, $headers);
         }
@@ -43,7 +45,11 @@ final class InstanceControl
             return response('', 400, $headers);
         }
         try {
-            $error = $credentials->handle($message, (string) $request->header('Authorization'));
+            if ($message->operation === ControlOperation::Register && ! $budget->admit($limits['registration_attempts_per_minute'])) {
+                $error = ControlFailure::RateLimited;
+            } else {
+                $error = $credentials->handle($message, (string) $request->header('Authorization'));
+            }
         } catch (Throwable) {
             $error = ControlFailure::InternalError;
         }
@@ -57,6 +63,7 @@ final class InstanceControl
             null => 200,
             ControlFailure::Unauthenticated => 401,
             ControlFailure::RegistrationConflict => 409,
+            ControlFailure::RateLimited => 429,
             ControlFailure::InternalError => 503,
             default => 422,
         };

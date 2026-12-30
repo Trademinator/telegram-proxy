@@ -22,6 +22,7 @@ return [
     'upload_max_bytes' => [20971520, 1, PHP_INT_MAX],
     'upload_abandon_seconds' => [3600, 60, 86400],
     'envelope_max_bytes' => [1048576, 1024, 67108864],
+    'webhook_max_bytes' => [262144, 1024, 1048576],
     'control_max_bytes' => [4096, 1024, 1048576],
     'file_metadata_max_bytes' => [16384, 1024, 1048576],
     'delivery_timeout_seconds' => [30, 1, 300],

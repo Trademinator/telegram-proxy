@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'protocol_versions' => ['1'],
     'telegram' => [
+        'enabled' => env('TELEGRAM_WEBHOOK_ENABLED', false),
         'token' => env('TELEGRAM_BOT_TOKEN'),
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
         'paid_broadcasts' => false,

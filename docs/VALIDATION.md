@@ -1,0 +1,29 @@
+# T0 validation — 2026-12-30
+
+Implemented and checked on Andres under PHP 8.5.13.
+
+| Check | Result |
+| --- | --- |
+| Dependency resolution | PASS; Laravel 13.50.0, Telegram SDK 3.16.0, StatelessSession 0.0.10, protocol P5 38ad869 |
+| Composer strict validation and optimized PSR-4 autoload | PASS |
+| Laravel Pint | PASS, 28 PHP files |
+| PHPUnit | PASS, 9 tests / 38 assertions |
+| Stateless landing page and /up | PASS; no external credentials, database or Redis required |
+| Bootstrap protocol negotiation | PASS; supported version selection, unsupported version and feature-field rejection |
+| Startup checks and sanitized failures | PASS; offline by default; explicit infrastructure checks |
+| MariaDB | PASS; disposable Unix-socket instance, migration/rollback/reapply |
+| Redis | PASS; disposable Unix-socket instance, expiring write/read/delete, no leftover probe keys |
+| Cached configuration | PASS; no inherited durable queue connections |
+| Redis unavailable | PASS; readiness returns nonzero and redis: failed |
+| Frontend | PASS; npm install --ignore-scripts and Vite production build |
+| Dependency advisories at install time | Composer and npm reported none |
+
+CI repeats Composer/PHPUnit, frontend build and disposable MariaDB/Redis checks
+on PHP 8.5. GitHub execution status is reported separately from these local results.
+
+No production services, Client code, Server code, bots, webhook settings, trading
+policies or upstream protocol files were changed. T0 does not test live Telegram
+delivery; forwarding/authentication/session adapters remain later work.
+
+The owner chose a public repository for transparency during T0. StatelessSession
+upstream still declares GPL-3.0-or-later; the intended dual licence is not claimed.

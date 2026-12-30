@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Redis;
 use InvalidArgumentException;
 use SensitiveParameter;
 use Throwable;
+use Trademinator\TelegramProtocol\DeliveryMessage;
 
 final class TransientLeases
 {
@@ -37,6 +38,16 @@ final class TransientLeases
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
             1, $this->key($instance), $owner,
         ));
+    }
+
+    /** Reserve once per destination, even across reconnections. Never retain any command text. */
+    public function claimUpdate(#[SensitiveParameter] DeliveryMessage $request): bool
+    {
+        $request->assertRequestMetadata();
+        $fields = $request->telegram->jsonSerialize();
+        $key = 'proxy:updates:'.hash('sha256', implode("\0", [$request->instanceId, $fields['bot_id'], $fields['update_id']]));
+
+        return (bool) $this->execute(fn ($redis) => $redis->set($key, '1', 'EX', 86400, 'NX'));
     }
 
     private function key(string $instance): string

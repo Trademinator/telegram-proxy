@@ -34,6 +34,7 @@ final class StorageTest extends TestCase
     {
         $settings = new OperationalSettings;
         foreach ([
+            ['registration_attempts_per_minute', 0], ['registration_attempts_per_minute', 60001],
             ['payload', 1], ['paid_broadcasts', 1], ['security_retention_days', 91],
             ['diagnostic_retention_days', 8], ['completed_retention_days', 31],
             ['heartbeat_seconds', 0], ['session_idle_seconds', 1], ['pairing_code_seconds', 601],
@@ -124,7 +125,7 @@ final class StorageTest extends TestCase
         $events->security('authentication_failed');
         $events->delivery('client_unavailable');
         $this->assertSame('authentication_failed', DB::table('proxy_security_events')->sole()->event);
-        foreach (['proxy_instances', 'proxy_pairings', 'proxy_file_references',
+        foreach (['proxy_registration_budget', 'proxy_instances', 'proxy_pairings', 'proxy_file_references',
             'proxy_message_references', 'proxy_security_events', 'proxy_delivery_diagnostics'] as $table) {
             $this->assertSame([], array_intersect(
                 ['payload', 'body', 'text', 'secret', 'pairing_code', 'totp', 'context', 'permissions', 'data'],

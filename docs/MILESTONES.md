@@ -61,3 +61,10 @@ The simulation now uses the shared post-login decoder, strict delivery
 correlation and timed, deduplicated requests. The registration rate limit
 requires the new MariaDB migration. Production rollout, webhook intake,
 pairing, sessions and file transfer remain separate milestones.
+
+## T4 — Telegram Bot SDK and webhook
+
+Offline scope covers HTTPS intake, secret validation, native Telegram context,
+age checks, bot-scoped duplicate suppression, explicit unavailability and
+operator-only registration. The live test awaits the dedicated HTTPS site.
+Pairing, Client routing and production rollout are separate steps.

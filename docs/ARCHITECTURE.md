@@ -142,3 +142,36 @@ and atomic single use, correlate non-delivery replies to live operations,
 consume upload tokens once and verify file integrity. The Client must also
 reject stale and duplicate updates and enforce its own pairing, permissions
 and TOTP policy. No live webhook or Client implementation is included.
+
+## T4 — Dedicated test site
+
+Use a clean checkout on telegram.proxy.trademinator.com with PHP 8.5 FPM,
+public/ as the only document root, valid TLS, an isolated database and Redis,
+a fresh application key and APP_DEBUG=false. Install locked dependencies,
+build assets, run migrations and run php artisan proxy:check --connections.
+Keep the socket daemon private. Restrict this test ingress to /up and
+POST /api/v1/webhook. Enforce the webhook_max_bytes ceiling (default 262144)
+before PHP, preserve the Telegram secret header, reject duplicate headers,
+and disable request body, query, header and exception argument capture.
+
+Start with TELEGRAM_WEBHOOK_ENABLED=false. Confirm HTTPS liveness and a
+404 on the disabled webhook. Set APP_URL=https://telegram.proxy.trademinator.com,
+TELEGRAM_BOT_TOKEN for a dedicated test bot and TELEGRAM_WEBHOOK_SECRET
+to an independent random 32-byte value encoded as hex. Protect cached config.
+Enable the flag, refresh configuration and run php artisan proxy:webhook check
+offline. Verify missing or incorrect secrets return 403 before registration.
+
+Only after approval for live testing, php artisan proxy:webhook install
+--drop-pending replaces the bot webhook and discards pending updates.
+Run php artisan proxy:webhook status to inspect registration. Never reuse a
+production bot. Verify one synthetic message and callback manually. Disable
+the webhook at Telegram before taking the site offline.
+
+The configured token supplies bot identity. The strict JSON codec validates
+input before SDK use. Unsupported, stale and duplicate updates receive 204.
+Callback timestamps are omitted because the keyboard date predates the click.
+A 24-hour bot/update marker in Redis is separate from per-destination hub
+claims. No text is retained. A storage outage returns 503 before handoff.
+Telegram may redeliver failed HTTP requests. The Proxy schedules no retries.
+Fresh updates receive a fixed inline unavailable response until routing exists.
+An HTTP success cannot confirm delivery of the inline response.

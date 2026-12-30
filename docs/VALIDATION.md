@@ -88,3 +88,12 @@ registration and rotation, WSS reconnects, stale input, wrong direction, reply
 isolation and both Unix and loopback TCP bridges passed. The protocol lock
 references 0a684b7. CI verifies installation against the committed lockfile.
 No production services, Telegram messages or Client credentials were used.
+
+## T4 — Offline validation
+
+Run composer check, npm run build and bash tools/integration.sh. Feature
+tests exercise the Laravel endpoint with synthetic requests and inspect
+the SDK installation request using a mock transport. The disposable Redis
+test checks scope, duplicate suppression, expiry and cleanup. GitHub Actions
+records results for each revision. These tests do not register a webhook,
+verify public TLS or demonstrate Telegram delivery.

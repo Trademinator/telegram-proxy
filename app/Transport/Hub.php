@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Transport;
 
+use App\Storage\InstanceCredentials;
 use App\Storage\TransientLeases;
 use App\Support\ProtocolGateway;
 use Ratchet\RFC6455\Messaging\Frame;
@@ -30,7 +31,7 @@ final class Hub
     private bool $stopping = false;
 
     public function __construct(private TransientLeases $leases, private ProtocolGateway $protocol,
-        private Bridge $bridge, private array $limits, #[\SensitiveParameter] private string $simulationKey) {}
+        private Bridge $bridge, private array $limits, private InstanceCredentials $credentials) {}
 
     public function message(Peer $peer, #[\SensitiveParameter] string $data): void
     {
@@ -42,7 +43,14 @@ final class Hub
                 return;
             }
             $peer->identify($auth);
-            if (! hash_equals($this->simulationKey, $auth->jsonSerialize()['secret'])) {
+            try {
+                $peer->credentialVersion = $this->credentials->authenticate($auth->instanceId, $auth->jsonSerialize()['secret']);
+            } catch (Throwable) {
+                $peer->answer(ControlFailure::InternalError);
+
+                return;
+            }
+            if ($peer->credentialVersion === null) {
                 $peer->answer(ControlFailure::Unauthenticated);
 
                 return;
@@ -94,7 +102,8 @@ final class Hub
             return false;
         }
         try {
-            if ($this->leases->refresh($peer->instance, $peer->owner, $this->ttl())) {
+            if ($this->credentials->current($peer->instance, $peer->credentialVersion)
+                && $this->leases->refresh($peer->instance, $peer->owner, $this->ttl())) {
                 return true;
             }
         } catch (Throwable) {
@@ -110,12 +119,23 @@ final class Hub
         if ($this->stopping || $peer->closed) {
             return;
         }
+        try {
+            if (! $this->credentials->current($id, $peer->credentialVersion)) {
+                $peer->answer(ControlFailure::Unauthenticated);
+
+                return;
+            }
+        } catch (Throwable) {
+            $peer->answer(ControlFailure::InternalError);
+
+            return;
+        }
         if (isset($this->waiting[$id])) {
             $peer->answer(ControlFailure::ConnectionConflict);
 
             return;
         }
-        if ($old = $this->active[$id] ?? null) {
+        if (($old = $this->active[$id] ?? null) && $this->current($old)) {
             $nonce = random_bytes(12);
             $this->waiting[$id] = $peer;
             $timer = Loop::addTimer($this->limits['connection_probe_seconds'], function () use ($old, $id) {
@@ -162,6 +182,9 @@ final class Hub
             return;
         }
         if (($this->probes[$id][0] ?? null) === $nonce) {
+            if (! $this->current($peer)) {
+                return;
+            }
             $this->cancelProbe($id)->answer(ControlFailure::ConnectionConflict);
         } elseif ($peer->ping !== $nonce) {
             return;

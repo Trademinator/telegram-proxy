@@ -22,7 +22,7 @@ cleanup() {
             wait "$pid" 2>/dev/null || true
         fi
     done
-    rm -f -- "$TP_TMP"/{clients.key,bridge.key,server.key}
+    rm -f -- "$TP_TMP"/{bridge.key,server.key}
     if [[ "$result" == 0 ]]; then
         rm -rf -- "$TP_TMP"
     else
@@ -54,6 +54,7 @@ done
 mariadb --no-defaults --socket="$TP_TMP/db.sock" -u root -e 'CREATE DATABASE telegram_proxy_integration'
 # Explicit variables isolate this run from any developer .env and cached config.
 export PROXY_DISPOSABLE_INTEGRATION=1
+export BCRYPT_ROUNDS=4
 export APP_ENV=testing APP_DEBUG=false APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 export APP_CONFIG_CACHE="$TP_TMP/config.php"
 export DB_CONNECTION=mariadb DB_DATABASE=telegram_proxy_integration DB_USERNAME=root DB_PASSWORD="" DB_URL=""

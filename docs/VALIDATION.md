@@ -67,3 +67,14 @@ case-distinct instances, both IPC modes, byte preservation, offline failure,
 bad credentials, unsupported protocol, matching Pong, five-second takeover,
 heartbeat expiry, excessive fragmentation, wrong instance, lost lease,
 normal close, signal shutdown and cleanup. No live bot or public endpoint.
+
+## T3 — 2026-12-30 on Andres
+
+PHP 8.5 Composer check passed (17 tests, 149 assertions), as did npm run build.
+Disposable MariaDB and Redis passed (4 PHPUnit tests, 27 assertions).
+The Python harness submitted HTTPS-shaped requests through the Laravel kernel
+via stdin, including concurrent registration and rotation with exactly one
+winner each. Real loopback TLS WebSockets rejected cross-instance secrets,
+a stale pending claimant and obsolete owners in both traffic directions.
+Unix and TCP bridge, duplicate probes, heartbeat and lease cleanup passed.
+No live HTTPS ingress, real secrets, production deployment or Client changes.

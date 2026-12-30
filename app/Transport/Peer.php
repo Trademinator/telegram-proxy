@@ -26,6 +26,8 @@ final class Peer
 
     public ?string $ping = null;
 
+    public ?int $credentialVersion = null;
+
     public int $misses = 0;
 
     public bool $closed = false;

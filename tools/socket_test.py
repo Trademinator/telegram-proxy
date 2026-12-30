@@ -8,12 +8,13 @@ import struct
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 root = Path(sys.argv[1])
 assert os.environ.get("PROXY_DISPOSABLE_INTEGRATION") == "1"
-client_key, ipc_key = secrets.token_hex(32), secrets.token_hex(32)
-(root / "clients.key").write_text(client_key)
+keys_by_id = {name: secrets.token_hex(32) for name in ("Alpha", "alpha", "fragments", "future", "managed")}
+ipc_key = secrets.token_hex(32)
 (root / "bridge.key").write_text(ipc_key)
 context = ssl.create_default_context(cafile=str(root / "server.pem"))
 socket.setdefaulttimeout(9)
@@ -41,7 +42,30 @@ def receive(stream, opcode=1):
     return read(stream, size)
 
 
-def client(name, key=client_key):
+def exchange(name, op, **fields):
+    body = json.dumps(dict(protocol_version="1", kind="request", operation=op,
+                           instance_id=name, id="test", **fields))
+    auth = "" if op in ("register", "authenticate") else "Bearer " + keys_by_id[name]
+    result = subprocess.check_output([os.environ["PHP_BIN"], "tools/test_control.php"],
+                                     input=json.dumps([body, auth]).encode())
+    return json.loads(result).get("error", "success")
+
+
+def control(name, op, **fields):
+    assert exchange(name, op, **fields) == "success"
+
+
+def race(operation, field, failure):
+    candidates = [secrets.token_hex(32) for _ in range(2)]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda value: exchange("race", operation, **{field: value}), candidates))
+    assert sorted(outcomes) == sorted(["success", failure]), outcomes
+    keys_by_id["race"] = candidates[outcomes.index("success")]
+    control("race", "authenticate", secret=keys_by_id["race"])
+    assert exchange("race", "authenticate", secret=candidates[outcomes.index(failure)]) == "unauthenticated"
+
+
+def client(name, key=None):
     sock = context.wrap_socket(socket.create_connection(("127.0.0.1", port)),
                                server_hostname="localhost")
     stream = sock.makefile("rwb", buffering=0)
@@ -55,7 +79,7 @@ def client(name, key=client_key):
             break
     send(stream, json.dumps(dict(protocol_version="1", operation="authenticate",
                                  kind="request", id="auth", instance_id=name,
-                                 secret=key)).encode())
+                                 secret=key or keys_by_id[name])).encode())
     return stream
 
 
@@ -81,6 +105,13 @@ def envelope(name):
                            telegram=dict(bot_id="1", chat_id="-2", message_id="3"),
                            payload="opaque\n\u2603")).encode()
 
+
+for name, secret in keys_by_id.items():
+    control(name, "register", secret=secret)
+
+race("register", "secret", "registration_conflict")
+race("rotate_credentials", "new_secret", "unauthenticated")
+print("Concurrent registration and rotation: PASS")
 
 for tcp in (False, True):
     cmd = [os.environ.get("PHP_BIN", "php"), "artisan", "proxy:socket", str(root)]
@@ -108,6 +139,23 @@ for tcp in (False, True):
         assert take() == b"unavailable offline evt"
         if not tcp:
             assert json.loads(receive(client("Alpha", "0"*64)))["error"] == "unauthenticated"
+            assert json.loads(receive(client("Alpha", keys_by_id["alpha"])))["error"] == "unauthenticated"
+            managed = negotiate(client("managed"))
+            pending = client("managed")
+            receive(managed, 9)
+            fresh = secrets.token_hex(32)
+            control("managed", "rotate_credentials", new_secret=fresh)
+            push(envelope("managed"))
+            assert take() == b"unavailable managed evt"
+            receive(managed, 8)
+            assert json.loads(receive(pending))["error"] == "unauthenticated"
+            assert json.loads(receive(client("managed")))["error"] == "unauthenticated"
+            keys_by_id["managed"] = fresh
+            managed = negotiate(client("managed"))
+            control("managed", "revoke_instance")
+            send(managed, envelope("managed"))
+            receive(managed, 8)
+            assert json.loads(receive(client("managed")))["error"] == "unauthenticated"
             other = client("Alpha")
             send(a, receive(a, 9), 10)
             assert json.loads(receive(other))["error"] == "connection_conflict"

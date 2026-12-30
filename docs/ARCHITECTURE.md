@@ -45,11 +45,9 @@ Run PHP_BIN=php8.5 bash tools/integration.sh as a non-root user. The harness
 requires Python 3.9+, OpenSSL, pcntl and POSIX in addition to T1 prerequisites.
 It launches artisan proxy:socket DIRECTORY in the testing environment only.
 The private directory contains disposable server.pem and server.key for TLS,
-plus distinct clients.key and bridge.key files (64 lowercase hex characters each).
-The command prints ephemeral loopback and IPC addresses. Never expose the
-simulation through a reverse proxy. Its shared fixture key grants access to all
-simulated IDs. T3 must replace that gate with per-instance credential verification
-and revocation enforcement before enabling public service.
+plus bridge.key (64 lowercase hex characters). The command prints ephemeral
+loopback and IPC addresses. Never expose the simulation through a reverse proxy.
+T3 verifies each simulated instance against disposable MariaDB registrations.
 
 The ReactPHP process accepts WSS /ws/ with Ratchet RFC6455 framing. A P2
 authenticate request precedes ownership and P1 negotiation. Only negotiated
@@ -77,3 +75,32 @@ Limits load at startup. Restart after changing settings. Defaults include
 fragments per message, and T1 protocol byte ceilings. Redis checks use the
 existing synchronous connection with bounded timeouts. Measure event-loop
 latency under load before production sizing or multi-worker decisions.
+
+## T3 instance control
+
+POST /api/v1/control accepts one shared P2 JSON request over HTTPS without
+query parameters. Use register or authenticate with the Client-generated
+secret in the body. Authentication proves that request only. No session is
+issued. For rotate_credentials and revoke_instance the Client must obtain
+explicit local administrator authorization and send the current secret in
+the Authorization header using the Bearer scheme. The Proxy can verify
+possession only. Only rotation supplies new_secret. A matching current and
+replacement secret fails. WSS uses the same credentials in P2 authenticate.
+
+Success returns 200. Correlated P2 failures use 401 for absent or invalid
+authority, 409 for duplicate registration, 422 for unchanged credentials and
+503 for storage errors. Invalid transport or controls return empty 400 or 413.
+Settings outage before parsing returns empty 503. Never automatically resend
+an uncertain operation. A lost secret requires a fresh ID and fresh pairings.
+
+A unique insert reserves each ID permanently. A conditional generation update
+and security event commit together. Rotation preserves pairings. Revocation
+marks pairings revoked in the same transaction. Future code and session
+consumers must check active registration and invalidate stale authority.
+WSS checks generation at claim, on each transfer and heartbeat. Idle stale
+sockets close on the next check. Already transmitted data cannot be recalled.
+
+Keep the daemon test-only. Hashing and MariaDB checks are synchronous and need
+load testing before public service. At rollout enforce TLS, forward Authorization,
+disable debug, request/header logging and tracing, and bound request sizes at
+ingress before PHP parses JSON. Never use the disposable test hash cost in service.

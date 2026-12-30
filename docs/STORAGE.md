@@ -8,7 +8,7 @@ The installed protocol specifications remain authoritative for wire formats.
 
 - proxy_instances reserves case-sensitive instance IDs, a credential hash,
   credential generation, offline-notification preference and revocation timestamp.
-  T3 must use Laravel's established password hasher; T1 has no raw secret writer.
+  T3 uses Laravel's password hasher and increments the version on rotation or revocation.
   Registration must never overwrite an existing ID.
 - proxy_pairings holds approved instance/bot/user pairings with a unique scope.
   Permissions remain Client-owned. Revocation timestamps preserve tombstones.
@@ -24,8 +24,7 @@ The installed protocol specifications remain authoritative for wire formats.
 - proxy_settings stores allowlisted integer overrides, without free-form values.
 
 Child references cascade on explicit instance deletion. Routine cleanup never
-deletes registrations or pairings. Revocation enforcement, pending pairings,
-credential rotation and file-reference insertion/lookup remain later work.
+deletes registrations or pairings. Pending pairings and file-reference insertion/lookup remain later work.
 Schema alone does not authorize access or make a file reusable. Every reuse must
 require fresh online Client authorization, full scope/metadata matching and
 current revocation/expiry checks. Do not persist non-cacheable offers.

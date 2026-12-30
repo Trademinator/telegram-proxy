@@ -46,3 +46,11 @@ See ARCHITECTURE.md for test-only access and wire details.
 
 T3 owns registration and authentication, including Laravel credential hashing,
 rotation and revocation. No public listener or real registrations in T2.
+
+## T3 — Instance registration and authentication
+
+Implemented HTTPS P2 controls and shared per-instance WSS verification.
+Duplicate IDs remain reserved. Credential changes invalidate obsolete owners
+and pending claims. Rotation preserves pairings and revocation disables them.
+Client administrator approval remains Client-owned. Pairing workflows, Telegram
+webhooks and public listener deployment remain outside this milestone.

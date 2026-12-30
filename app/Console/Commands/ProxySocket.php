@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Storage\InstanceCredentials;
 use App\Storage\OperationalSettings;
 use App\Storage\TransientLeases;
 use App\Support\ProtocolGateway;
@@ -24,7 +25,7 @@ final class ProxySocket extends Command
 
     protected $description = 'Run the loopback WSS simulation in a private testing directory';
 
-    public function handle(OperationalSettings $settings, TransientLeases $leases, ProtocolGateway $protocol): int
+    public function handle(OperationalSettings $settings, TransientLeases $leases, ProtocolGateway $protocol, InstanceCredentials $credentials): int
     {
         if (! app()->environment('testing') || ! extension_loaded('pcntl')) {
             $this->error('Requires testing environment and pcntl.');
@@ -40,12 +41,11 @@ final class ProxySocket extends Command
             }
             $limits = $settings->all();
             $bridge = new Bridge;
-            $clientKey = file_get_contents($dir.'/clients.key');
             $ipcKey = file_get_contents($dir.'/bridge.key');
-            if (! preg_match('/^[0-9a-f]{64}$/D', $clientKey) || ! preg_match('/^[0-9a-f]{64}$/D', $ipcKey) || $clientKey === $ipcKey) {
+            if (! preg_match('/^[0-9a-f]{64}$/D', $ipcKey)) {
                 throw new \RuntimeException;
             }
-            $hub = new Hub($leases, $protocol, $bridge, $limits, $clientKey);
+            $hub = new Hub($leases, $protocol, $bridge, $limits, $credentials);
             $tcp = new LimitingServer(new TcpServer('127.0.0.1:0'), $limits['socket_connections']);
             $tcp->on('connection', function ($socket) use ($limits) {
                 $timer = Loop::addTimer($limits['handshake_seconds'], fn () => $socket->close());

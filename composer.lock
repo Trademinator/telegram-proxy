@@ -6674,12 +6674,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Trademinator/telegram-protocol.git",
-                "reference": "38ad869"
+                "reference": "0a684b767350c7badf4f7f1414cff49d6c8447ef"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Trademinator/telegram-protocol/zipball/38ad869",
-                "reference": "38ad869",
+                "url": "https://api.github.com/repos/Trademinator/telegram-protocol/zipball/0a684b767350c7badf4f7f1414cff49d6c8447ef",
+                "reference": "0a684b767350c7badf4f7f1414cff49d6c8447ef",
                 "shasum": ""
             },
             "require": {
@@ -6738,7 +6738,7 @@
                 "source": "https://github.com/Trademinator/telegram-protocol/tree/main",
                 "issues": "https://github.com/Trademinator/telegram-protocol/issues"
             },
-            "time": "2026-12-30T16:26:29+00:00"
+            "time": "2026-12-30T18:56:05+00:00"
         },
         {
             "name": "vlucas/phpdotenv",

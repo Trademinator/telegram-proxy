@@ -1,7 +1,7 @@
 # Trademinator Telegram Proxy
 
 Public-source, proprietary Laravel 13 / PHP 8.5 application. **T3 instance credentials**.
-Shared P0–P5 contracts come from trademinator/telegram-protocol at commit 38ad869.
+Shared P0–P5 contracts come from trademinator/telegram-protocol at commit 0a684b7.
 No Telegram forwarding, pairing or admin login is enabled yet.
 
 ## Setup
@@ -21,7 +21,7 @@ npm run build
 php artisan serve --host=127.0.0.1
 ```
 
-On Andres use php8.5 and invoke Composer with php8.5 /home/dieu/bin/composer.
+Run Composer and Artisan with PHP 8.5. Apply the registration budget migration before accepting registrations.
 The /up endpoint is process liveness, not infrastructure readiness. The landing
 page is stateless. proxy:check runs offline by default; --connections explicitly
 tests configured MariaDB and Redis. It never calls Telegram.

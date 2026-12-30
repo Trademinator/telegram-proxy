@@ -20,6 +20,8 @@ final class Peer
 {
     public readonly string $owner;
 
+    public readonly DeliveryWindow $deliveries;
+
     public ?string $instance = null;
 
     public ?ProtocolVersion $version = null;
@@ -43,6 +45,7 @@ final class Peer
     public function __construct(private ConnectionInterface $socket, private Hub $hub, private int $limit)
     {
         $this->owner = bin2hex(random_bytes(16));
+        $this->deliveries = new DeliveryWindow;
         $socket->on('data', $this->receive(...));
         $socket->on('drain', function () {
             $this->blocked = false;

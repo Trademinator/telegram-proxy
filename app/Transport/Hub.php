@@ -14,9 +14,13 @@ use Trademinator\TelegramProtocol\ControlFailure;
 use Trademinator\TelegramProtocol\ControlKind;
 use Trademinator\TelegramProtocol\ControlMessage;
 use Trademinator\TelegramProtocol\ControlOperation;
-use Trademinator\TelegramProtocol\Envelope;
+use Trademinator\TelegramProtocol\Decoder;
+use Trademinator\TelegramProtocol\DeliveryKind;
+use Trademinator\TelegramProtocol\DeliveryMessage;
 use Trademinator\TelegramProtocol\Negotiator;
+use Trademinator\TelegramProtocol\ProtocolException;
 use Trademinator\TelegramProtocol\ProtocolVersion;
+use Trademinator\TelegramProtocol\Sender;
 
 final class Hub
 {
@@ -70,11 +74,15 @@ final class Hub
 
             return;
         }
-        $envelope = Envelope::fromJson($data, $this->limits['envelope_max_bytes'], $peer->version);
+        $envelope = Decoder::fromJson($data, Sender::Client, $peer->version,
+            $this->limits['envelope_max_bytes'], $this->limits['control_max_bytes'], $this->limits['file_metadata_max_bytes']);
         if ($envelope->instanceId !== $peer->instance) {
             $peer->close();
 
             return;
+        }
+        if ($envelope instanceof DeliveryMessage) {
+            $peer->deliveries->track($envelope, Sender::Client, $this->limits, time());
         }
         if (! $this->bridge->send($data)) {
             $peer->close(1013);
@@ -83,11 +91,40 @@ final class Hub
 
     public function deliver(#[\SensitiveParameter] string $data): void
     {
-        $envelope = Envelope::fromJson($data, $this->limits['envelope_max_bytes'], ProtocolVersion::V1);
+        $envelope = Decoder::fromJson($data, Sender::Proxy, ProtocolVersion::V1,
+            $this->limits['envelope_max_bytes'], $this->limits['control_max_bytes'], $this->limits['file_metadata_max_bytes']);
         $peer = $this->active[$envelope->instanceId] ?? null;
+        $suffix = ' '.$envelope->instanceId.' '.$envelope->id;
+        if (! $peer || $peer->version !== $envelope->protocolVersion || ! $this->current($peer)) {
+            $this->bridge->send('unavailable'.$suffix);
 
-        if (! $peer || $peer->version !== $envelope->protocolVersion || ! $this->current($peer) || ! $peer->send($data)) {
-            $this->bridge->send('unavailable '.$envelope->instanceId.' '.$envelope->id);
+            return;
+        }
+        if ($envelope instanceof DeliveryMessage) {
+            try {
+                $now = time();
+                if ($envelope->kind === DeliveryKind::Request) {
+                    $envelope->assertFreshAt($now, $this->limits['telegram_max_age_seconds'], $this->limits['telegram_clock_skew_seconds']);
+                    if ($envelope->deadlineAt - $envelope->receivedAt > $this->limits['delivery_timeout_seconds']
+                        || ! $this->leases->claimUpdate($envelope)) {
+                        $this->bridge->send('rejected'.$suffix);
+
+                        return;
+                    }
+                }
+                $peer->deliveries->track($envelope, Sender::Proxy, $this->limits, $now);
+            } catch (ProtocolException) {
+                $this->bridge->send('rejected'.$suffix);
+
+                return;
+            } catch (Throwable) {
+                $this->bridge->send('unavailable'.$suffix);
+
+                return;
+            }
+        }
+        if (! $peer->send($data)) {
+            $this->bridge->send('unavailable'.$suffix);
         }
     }
 

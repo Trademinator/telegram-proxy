@@ -99,11 +99,22 @@ def take():
     return read(reader, int.from_bytes(read(reader, 4), "big"))
 
 
-def envelope(name):
-    return json.dumps(dict(protocol_version="1", type="event", id="evt",
-                           instance_id=name, priority="normal",
-                           telegram=dict(bot_id="1", chat_id="-2", message_id="3"),
+def request(name, update, age=0):
+    now = int(time.time())
+    return json.dumps(dict(protocol_version="1", kind="request", id="req-" + update,
+                           instance_id=name, priority="normal", telegram_date=now-age,
+                           received_at=now, deadline_at=now+30,
+                           telegram=dict(bot_id="1", user_id="2", chat_id="-2",
+                                         message_id="3", update_id=update),
                            payload="opaque\n\u2603")).encode()
+
+
+def response(data):
+    record = json.loads(data)
+    for field in ("telegram_date", "received_at", "deadline_at"):
+        del record[field]
+    record.update(kind="response", reply_to=record["id"], id="response")
+    return json.dumps(record).encode()
 
 
 for name, secret in keys_by_id.items():
@@ -130,13 +141,14 @@ for tcp in (False, True):
         a = negotiate(client("Alpha"))
         b = negotiate(client("alpha"))
         for name, stream in [("Alpha", a), ("alpha", b)]:
-            data = envelope(name)
+            data = request(name, "2" if tcp else "1")
             push(data)
             assert receive(stream) == data
-            send(stream, data)
-            assert take() == data
-        push(envelope("offline"))
-        assert take() == b"unavailable offline evt"
+            reply = response(data)
+            send(stream, reply)
+            assert take() == reply
+        push(request("offline", "3"))
+        assert take() == b"unavailable offline req-3"
         if not tcp:
             assert json.loads(receive(client("Alpha", "0"*64)))["error"] == "unauthenticated"
             assert json.loads(receive(client("Alpha", keys_by_id["alpha"])))["error"] == "unauthenticated"
@@ -145,15 +157,15 @@ for tcp in (False, True):
             receive(managed, 9)
             fresh = secrets.token_hex(32)
             control("managed", "rotate_credentials", new_secret=fresh)
-            push(envelope("managed"))
-            assert take() == b"unavailable managed evt"
+            push(request("managed", "4"))
+            assert take() == b"unavailable managed req-4"
             receive(managed, 8)
             assert json.loads(receive(pending))["error"] == "unauthenticated"
             assert json.loads(receive(client("managed")))["error"] == "unauthenticated"
             keys_by_id["managed"] = fresh
             managed = negotiate(client("managed"))
             control("managed", "revoke_instance")
-            send(managed, envelope("managed"))
+            send(managed, response(request("managed", "5")))
             receive(managed, 8)
             assert json.loads(receive(client("managed")))["error"] == "unauthenticated"
             other = client("Alpha")
@@ -167,10 +179,23 @@ for tcp in (False, True):
             negotiate(replacement)
             assert time.monotonic() - start >= 4.95
             receive(a, 8)
-            push(envelope("Alpha"))
-            assert receive(replacement) == envelope("Alpha")
-            send(replacement, envelope("alpha"))
+            # A new connection cannot replay the same Telegram update or forward stale input.
+            push(request("Alpha", "1"))
+            assert take() == b"rejected Alpha req-1"
+            push(request("Alpha", "6", age=120))
+            assert take() == b"rejected Alpha req-6"
+            fresh_data = request("Alpha", "7")
+            push(fresh_data)
+            assert receive(replacement) == fresh_data
+            send(replacement, response(request("alpha", "7")))
             receive(replacement, 8)
+            wrong_side = negotiate(client("Alpha"))
+            send(wrong_side, request("Alpha", "8"))
+            receive(wrong_side, 8)
+            unmatched = negotiate(client("Alpha"))
+            send(unmatched, response(fresh_data))
+            receive(unmatched, 8)
+            print("Freshness, replay, instance binding, direction and disconnect isolation: PASS")
             fragments = negotiate(client("fragments"))
             fragments.write(b"\x01\x80abcd" + b"\x00\x80abcd" * 128)
             receive(fragments, 8)
@@ -182,8 +207,8 @@ for tcp in (False, True):
             keys = subprocess.check_output(redis + ["--scan", "--pattern", "*proxy:leases:*"]).splitlines()
             assert len(keys) == 1
             subprocess.check_call(redis + ["del", keys[0]])
-            push(envelope("alpha"))
-            assert take() == b"unavailable alpha evt"
+            push(request("alpha", "9"))
+            assert take() == b"unavailable alpha req-9"
             receive(b, 8)
             b = negotiate(client("alpha"))
             send(b, b"", 8)

@@ -54,3 +54,10 @@ Duplicate IDs remain reserved. Credential changes invalidate obsolete owners
 and pending claims. Rotation preserves pairings and revocation disables them.
 Client administrator approval remains Client-owned. Pairing workflows, Telegram
 webhooks and public listener deployment remain outside this milestone.
+
+## T3 audit follow-up
+
+The simulation now uses the shared post-login decoder, strict delivery
+correlation and timed, deduplicated requests. The registration rate limit
+requires the new MariaDB migration. Production rollout, webhook intake,
+pairing, sessions and file transfer remain separate milestones.

@@ -83,6 +83,9 @@ final class OperationalSettings
 
     private function validateRelationships(array $values): void
     {
+        if ($values['delivery_reference_seconds'] < $values['delivery_timeout_seconds']) {
+            throw new InvalidArgumentException('Delivery references must cover the response deadline.');
+        }
         if ($values['reconnect_min_seconds'] > $values['reconnect_max_seconds']) {
             throw new InvalidArgumentException('Invalid reconnect interval range.');
         }

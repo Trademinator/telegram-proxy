@@ -36,3 +36,13 @@ Acceptance:
 See STORAGE.md and VALIDATION.md. Later authentication, pairing, transport,
 sessions/files and administration follow their agreed milestones; this storage
 foundation does not renumber or implement those workflows.
+
+## T2 — ReactPHP WebSocket daemon
+
+Implemented single-worker WSS, Unix socket IPC with loopback TCP option,
+bounded handshakes and framing, Redis ownership, duplicate probes, heartbeat
+and signal cleanup. Concurrent simulated Clients exchange opaque envelopes.
+See ARCHITECTURE.md for test-only access and wire details.
+
+T3 owns registration and authentication, including Laravel credential hashing,
+rotation and revocation. No public listener or real registrations in T2.

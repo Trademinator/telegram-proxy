@@ -57,3 +57,13 @@ delivery; forwarding/authentication/session adapters remain later work.
 
 The owner chose a public repository for transparency during T0. StatelessSession
 upstream still declares GPL-3.0-or-later; the intended dual licence is not claimed.
+
+## T2 on Andres
+
+PHP 8.5 Composer checks passed with 15 tests and 77 assertions. Vite build
+passed. Disposable integration passed with 4 tests and 27 assertions plus
+the Python socket suite. Real TLS simulations covered two concurrent
+case-distinct instances, both IPC modes, byte preservation, offline failure,
+bad credentials, unsupported protocol, matching Pong, five-second takeover,
+heartbeat expiry, excessive fragmentation, wrong instance, lost lease,
+normal close, signal shutdown and cleanup. No live bot or public endpoint.

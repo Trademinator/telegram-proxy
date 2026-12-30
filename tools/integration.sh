@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PHP_BIN="${PHP_BIN:-php}"
-for tool in "$PHP_BIN" mariadb-install-db mariadbd mariadb redis-server redis-cli; do
+for tool in "$PHP_BIN" mariadb-install-db mariadbd mariadb redis-server redis-cli openssl python3; do
     command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }
 done
 if [[ "$(id -u)" == 0 ]]; then
@@ -22,6 +22,7 @@ cleanup() {
             wait "$pid" 2>/dev/null || true
         fi
     done
+    rm -f -- "$TP_TMP"/{clients.key,bridge.key,server.key}
     if [[ "$result" == 0 ]]; then
         rm -rf -- "$TP_TMP"
     else
@@ -69,6 +70,10 @@ export CACHE_STORE=array SESSION_DRIVER=array TELEGRAM_BOT_TOKEN="" TELEGRAM_WEB
 "$PHP_BIN" vendor/bin/phpunit -c phpunit.integration.xml
 "$PHP_BIN" artisan proxy:settings heartbeat_seconds | grep -qx 'heartbeat_seconds=45'
 "$PHP_BIN" artisan proxy:prune
+export PHP_BIN
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$TP_TMP/server.key" -out "$TP_TMP/server.pem" 2>/dev/null
+python3 tools/socket_test.py "$TP_TMP"
+[[ "$(redis-cli -s "$TP_TMP/redis.sock" -n 2 --scan --pattern "*proxy:leases:*" | wc -l)" == 0 ]]
 # Ensure this fresh schema cannot persist command queues or message bodies.
 tables="$(mariadb --no-defaults --socket="$TP_TMP/db.sock" -u root -N telegram_proxy_integration -e 'SHOW TABLES')"
 if printf '%s\n' "$tables" | grep -Eq '^(jobs|failed_jobs|job_batches|messages|sessions|cache)$'; then

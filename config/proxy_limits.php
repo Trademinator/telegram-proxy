@@ -5,6 +5,8 @@ declare(strict_types=1);
 // [default, minimum, maximum]. Retention maxima are policy ceilings.
 // Transport adapters must consume these settings when introduced.
 return [
+    'socket_connections' => [128, 2, 512],
+    'handshake_seconds' => [10, 1, 60],
     'heartbeat_seconds' => [30, 1, 3600],
     'missed_heartbeats' => [3, 1, 100],
     'connection_probe_seconds' => [5, 5, 5],

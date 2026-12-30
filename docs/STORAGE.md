@@ -8,7 +8,7 @@ The installed protocol specifications remain authoritative for wire formats.
 
 - proxy_instances reserves case-sensitive instance IDs, a credential hash,
   credential generation, offline-notification preference and revocation timestamp.
-  T2 must use Laravel's established password hasher; T1 has no raw secret writer.
+  T3 must use Laravel's established password hasher; T1 has no raw secret writer.
   Registration must never overwrite an existing ID.
 - proxy_pairings holds approved instance/bot/user pairings with a unique scope.
   Permissions remain Client-owned. Revocation timestamps preserve tombstones.

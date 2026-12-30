@@ -3,7 +3,7 @@
 - Laravel 13 / PHP 8.5, Telegram SDK irazasyed/telegram-bot-sdk, ReactPHP
   event-loop/socket/http and Ratchet RFC6455 are resolved together in composer.lock.
 - trademinator/telegram-protocol uses its public VCS repository with a dev-main constraint; composer.lock
-  pins commit 38ad869 (P5). No 1.0.0 release or Packagist publication is claimed.
+  pins commit 0a684b767350c7badf4f7f1414cff49d6c8447ef after the P5 audit. No 1.0.0 release or Packagist publication is claimed.
   Switch to a tagged stable version when that release is explicitly approved.
 - okayinc/stateless-session 0.0.10 declares GPL-3.0-or-later in both its package
   metadata and shipped licence. The proposed MIT/GPL dual licence is not present.

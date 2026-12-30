@@ -1,6 +1,6 @@
 # T1 validation — 2026-12-30
 
-Implemented on Andres with PHP 8.5.13. No dependency or lockfile changes.
+Implemented with PHP 8.5.13. No dependency or lockfile changes.
 
 | Check | Result |
 | --- | --- |
@@ -30,7 +30,7 @@ or Server source changed. GitHub CI status is reported separately.
 
 # T0 validation — 2026-12-30
 
-Implemented and checked on Andres under PHP 8.5.13.
+Implemented and checked under PHP 8.5.13.
 
 | Check | Result |
 | --- | --- |
@@ -58,7 +58,7 @@ delivery; forwarding/authentication/session adapters remain later work.
 The owner chose a public repository for transparency during T0. StatelessSession
 upstream still declares GPL-3.0-or-later; the intended dual licence is not claimed.
 
-## T2 on Andres
+## T2
 
 PHP 8.5 Composer checks passed with 15 tests and 77 assertions. Vite build
 passed. Disposable integration passed with 4 tests and 27 assertions plus
@@ -68,7 +68,7 @@ bad credentials, unsupported protocol, matching Pong, five-second takeover,
 heartbeat expiry, excessive fragmentation, wrong instance, lost lease,
 normal close, signal shutdown and cleanup. No live bot or public endpoint.
 
-## T3 — 2026-12-30 on Andres
+## T3 — 2026-12-30
 
 PHP 8.5 Composer check passed (17 tests, 149 assertions), as did npm run build.
 Disposable MariaDB and Redis passed (4 PHPUnit tests, 27 assertions).
@@ -78,3 +78,13 @@ winner each. Real loopback TLS WebSockets rejected cross-instance secrets,
 a stale pending claimant and obsolete owners in both traffic directions.
 Unix and TCP bridge, duplicate probes, heartbeat and lease cleanup passed.
 No live HTTPS ingress, real secrets, production deployment or Client changes.
+
+## Protocol audit follow-up — 2026-12-30
+
+The local PHP 8.5.13 simulation passed 22 unit and feature tests with 212
+assertions, plus 4 integration tests with 27 assertions. Disposable MariaDB
+migration, rollback and reapplication, Redis duplicate suppression, concurrent
+registration and rotation, WSS reconnects, stale input, wrong direction, reply
+isolation and both Unix and loopback TCP bridges passed. The protocol lock
+references 0a684b7. CI verifies installation against the committed lockfile.
+No production services, Telegram messages or Client credentials were used.

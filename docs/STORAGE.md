@@ -51,6 +51,17 @@ A configured limit does not implement transport. Future limits join this registr
 No public settings/admin endpoint is added. Infrastructure credentials remain in
 environment/application configuration, never the settings table.
 
+## Global registration budget
+
+The Proxy admits up to 60 valid registration attempts per 60-second window
+by default. Adjust registration_attempts_per_minute through proxy:settings
+(range 1–60000). All HTTP workers share one locked proxy_registration_budget
+row containing only a fixed ID, the window end and a count. The first attempt
+starts the window. Each admitted attempt consumes a slot before hashing,
+including duplicate IDs. Exhaustion returns HTTP 429 with rate_limited. A
+missing or unavailable counter returns 503. Authentication, rotation and
+revocation remain independent. No IP address is used or stored.
+
 ## Transient Redis state
 
 A dedicated proxy_state connection uses PROXY_REDIS_STATE_DB (default 2),
